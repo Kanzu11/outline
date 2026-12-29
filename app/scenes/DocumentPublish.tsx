@@ -26,7 +26,7 @@ function DocumentPublish({ document }: Props) {
   const [selectedPath, selectPath] = useState<NavigationNode | null>(null);
 
   const publish = async (path = selectedPath) => {
-    if (!path) {
+    if (!path || path.disabled) {
       toast.message(t("Select a location to publish"));
       return;
     }
