@@ -4,7 +4,7 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import styled from "styled-components";
 import { breakpoint } from "@shared/styles/breakpoint";
-import { s, ellipsis } from "@shared/styles";
+import { ellipsis } from "@shared/styles";
 import Flex from "~/components/Flex";
 import Disclosure from "~/components/Sidebar/components/Disclosure";
 import Text from "~/components/Text";
@@ -14,6 +14,8 @@ type Props = {
   selected: boolean;
   /** Whether this node is currently highlighted by pointer hover or keyboard navigation. */
   active: boolean;
+  /** Whether this node cannot be chosen, for example a read-only collection root. */
+  disabled?: boolean;
   /** Inline style passed in by the virtualized list for absolute positioning. */
   style: React.CSSProperties;
   /** Whether this node's children are currently revealed in the tree. */
@@ -41,6 +43,7 @@ type Props = {
 function DocumentExplorerNode({
   selected,
   active,
+  disabled,
   style,
   expanded,
   icon,
@@ -62,12 +65,14 @@ function DocumentExplorerNode({
       ref={ref}
       selected={selected}
       active={active}
+      $disabled={disabled}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       style={style}
       onPointerMove={onPointerMove}
       role="option"
       aria-selected={selected}
+      aria-disabled={disabled || undefined}
     >
       <Spacer width={width}>
         {hasChildren && (
@@ -114,6 +119,7 @@ const Spacer = styled(Flex)<{ width: number }>`
 export const Node = styled.span<{
   active: boolean;
   selected: boolean;
+  $disabled?: boolean;
   style: React.CSSProperties;
 }>`
   display: flex;
@@ -121,8 +127,9 @@ export const Node = styled.span<{
   overflow: hidden;
   font-size: 16px;
   width: ${(props) => props.style.width};
-  color: ${s("text")};
-  cursor: var(--pointer);
+  color: ${(props) =>
+    props.$disabled ? props.theme.textTertiary : props.theme.text};
+  cursor: ${(props) => (props.$disabled ? "default" : "var(--pointer)")};
   padding: 12px;
   border-radius: 6px;
   background: ${(props) =>

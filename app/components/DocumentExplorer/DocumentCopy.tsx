@@ -32,7 +32,7 @@ function DocumentCopy({ document, onSubmit }: Props) {
   );
 
   const copy = async (path = selectedPath) => {
-    if (!path) {
+    if (!path || path.disabled) {
       toast.message(t("Select a location to copy"));
       return;
     }

@@ -88,7 +88,7 @@ function DocumentExplorer({
       // Search through all nodes in the tree, not just top-level items
       const allNodes = flatten(items.map(flattenTree));
       const node = allNodes.find((item) => item.id === defaultValue);
-      return node || null;
+      return node && !node.disabled ? node : null;
     }
   );
   const [activeNode, setActiveNode] = React.useState<number>(0);
@@ -157,13 +157,25 @@ function DocumentExplorer({
 
   const nodes = getNodes();
 
-  React.useEffect(() => {
-    onSelect(selectedNode);
-  }, [selectedNode, onSelect]);
+  // A node can become disabled while the picker is open, for example when a
+  // collection tree finishes loading. It must not stay selected.
+  const validSelectedNode = React.useMemo(() => {
+    if (!selectedNode || selectedNode.disabled) {
+      return null;
+    }
+    const currentNode = flatten(items.map(flattenTree)).find(
+      (item) => item.id === selectedNode.id
+    );
+    return currentNode?.disabled ? null : selectedNode;
+  }, [items, selectedNode]);
 
   React.useEffect(() => {
-    if (defaultValue && selectedNode && listRef) {
-      const index = nodes.findIndex((node) => node.id === selectedNode.id);
+    onSelect(validSelectedNode);
+  }, [validSelectedNode, onSelect]);
+
+  React.useEffect(() => {
+    if (defaultValue && validSelectedNode && listRef) {
+      const index = nodes.findIndex((node) => node.id === validSelectedNode.id);
       if (index > 0) {
         setTimeout(
           () => listRef.current?.scrollToRow({ index, align: "center" }),
@@ -245,10 +257,10 @@ function DocumentExplorer({
   }, [collections, expandedNodes, searchTerm]);
 
   const isSelected = (node: number) => {
-    if (!selectedNode) {
+    if (!validSelectedNode) {
       return false;
     }
-    const selectedNodeId = selectedNode.id;
+    const selectedNodeId = validSelectedNode.id;
     const nodeId = nodes[node].id;
 
     return selectedNodeId === nodeId;
@@ -270,6 +282,9 @@ function DocumentExplorer({
   };
 
   const toggleSelect = (node: number) => {
+    if (nodes[node]?.disabled) {
+      return;
+    }
     if (isSelected(node)) {
       selectNode(null);
     } else {
@@ -279,6 +294,10 @@ function DocumentExplorer({
 
   const submitNode = (node: number) => {
     const selectedNode = nodes[node];
+
+    if (!selectedNode || selectedNode.disabled) {
+      return;
+    }
 
     selectNode(selectedNode);
     onSubmit(selectedNode);
@@ -329,6 +348,7 @@ function DocumentExplorer({
         <DocumentExplorerSearchResult
           selected={isSelected(index)}
           active={activeNode === index}
+          disabled={node.disabled}
           style={{
             ...style,
             top: VERTICAL_PADDING,
@@ -336,7 +356,7 @@ function DocumentExplorer({
             width: `calc(100% - ${HORIZONTAL_PADDING * 2}px)`,
           }}
           onPointerMove={() => setActiveNode(index)}
-          onClick={() => selectNode(nodes[index])}
+          onClick={() => !node.disabled && selectNode(nodes[index])}
           onDoubleClick={() => submitNode(index)}
           icon={renderedIcon}
           title={title}
@@ -351,7 +371,7 @@ function DocumentExplorer({
             width: `calc(100% - ${HORIZONTAL_PADDING * 2}px)`,
           }}
           onPointerMove={() => setActiveNode(index)}
-          onClick={() => selectNode(nodes[index])}
+          onClick={() => !node.disabled && selectNode(nodes[index])}
           onDoubleClick={() => submitNode(index)}
           onDisclosureClick={(ev) => {
             ev.stopPropagation();
@@ -414,7 +434,9 @@ function DocumentExplorer({
       }
       case "Enter": {
         if (isModKey(ev)) {
-          onSubmit(selectedNode);
+          if (validSelectedNode) {
+            onSubmit(validSelectedNode);
+          }
         } else {
           toggleSelect(activeNode);
         }

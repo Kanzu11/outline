@@ -82,7 +82,22 @@ function DocumentMove({ documents }: Props) {
         .map(filterSourceDocuments),
     });
 
-    const nodes = destinationTrees.map(filterSourceDocuments);
+    // Removing the source documents can leave a collection with no valid
+    // destination, for example when the only editable document is the one
+    // being moved. Drop those collections once their tree has loaded. A tree
+    // that has not loaded yet is kept, as expanding it may reveal a target.
+    const hasDestination = (node: NavigationNode): boolean =>
+      !node.disabled || (node.children ?? []).some(hasDestination);
+
+    const nodes = destinationTrees.map(filterSourceDocuments).filter((node) => {
+      if (hasDestination(node)) {
+        return true;
+      }
+      const collection = node.collectionId
+        ? collections.get(node.collectionId)
+        : undefined;
+      return !!collection && !collection.documents;
+    });
 
     // Documents nested under another selected document move along with it,
     // so only the outermost documents are moved to keep the structure. They
@@ -101,13 +116,13 @@ function DocumentMove({ documents }: Props) {
       );
 
     return { items: nodes, movableDocuments: movable };
-  }, [collectionTrees, destinationTrees, documents]);
+  }, [collectionTrees, collections, destinationTrees, documents]);
 
   const move = async (path = selectedPath) => {
     if (isLoadingTrees) {
       return;
     }
-    if (!path) {
+    if (!path || path.disabled) {
       toast.message(t("Select a location to move"));
       return;
     }

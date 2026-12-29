@@ -14,6 +14,7 @@ type Props = {
   icon?: React.ReactNode;
   title: string;
   path?: string;
+  disabled?: boolean;
 
   onPointerMove: (ev: React.MouseEvent) => void;
   onClick: (ev: React.MouseEvent) => void;
@@ -27,6 +28,7 @@ function DocumentExplorerSearchResult({
   icon,
   title,
   path,
+  disabled,
   onPointerMove,
   onClick,
   onDoubleClick,
@@ -37,12 +39,14 @@ function DocumentExplorerSearchResult({
     <SearchResult
       selected={selected}
       active={active}
+      $disabled={disabled}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       style={style}
       onPointerMove={onPointerMove}
       role="option"
       aria-selected={selected}
+      aria-disabled={disabled || undefined}
     >
       {icon}
       <Flex>
