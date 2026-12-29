@@ -20,6 +20,7 @@ export type NavigationNode = {
   type?: NavigationNodeType;
   parent?: NavigationNode | null;
   depth?: number;
+  disabled?: boolean;
 };
 
 /** The sort order of documents in a collection. */
